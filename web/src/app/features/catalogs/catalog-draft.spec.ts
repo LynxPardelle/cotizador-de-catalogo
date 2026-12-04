@@ -1,0 +1,10 @@
+import { buildCatalog, parseMoney, toDraft } from './catalog-draft';
+import { Catalog } from '../../data/contracts';
+export const draftCatalog:Catalog={catalogId:'office',name:'Oficina',version:3,currency:'MXN',currencyExponent:2,rounding:'half-even',validUntil:'2099-12-31T19:23:45.123Z',products:[{id:'desk',name:'Escritorio',basePriceMinor:'900719925474099312',options:[{id:'oak',name:'Roble',priceMinor:'15000'},{id:'steel',name:'Acero',priceMinor:'0'}],incompatibleOptions:[['oak','steel']]}],rules:[{id:'third',type:'percentage-discount',minimumQuantity:5,numerator:'1',denominator:'3',priority:17}]};
+describe('Visual catalog amounts and revisions',()=>{
+  it('converts decimal prices without floating-point loss',()=>{expect(parseMoney('9007199254740993.12',2)).toBe('900719925474099312');expect(parseMoney('4500,05',2)).toBe('450005');expect(parseMoney('1.005',3)).toBe('1005');expect(parseMoney('1500',0)).toBe('1500');});
+  it.each(['4,500.00','-1','1.001','=1+1','', '1e3'])('rejects invalid or ambiguous amount %s',value=>expect(()=>parseMoney(value,2)).toThrow());
+  it('preserves identifiers, exact ratios, rounding and expiry in an existing revision',()=>{const result=buildCatalog(toDraft(draftCatalog));expect(result.issues).toEqual([]);expect(result.catalog).toEqual(draftCatalog);});
+  it('converts a user percentage into an exact fraction',()=>{const draft=toDraft(draftCatalog);draft.rules[0].percent='12.5';const result=buildCatalog(draft);expect(result.catalog?.rules[0]).toMatchObject({id:'third',numerator:'1',denominator:'8',priority:17});});
+  it('shows a tiny original ratio as nonzero and allows replacing it with zero',()=>{const catalog=structuredClone(draftCatalog);catalog.rules[0].denominator='100000000000000000000000';const draft=toDraft(catalog);expect(draft.rules[0].percent).not.toBe('0');expect(buildCatalog(draft).catalog?.rules[0]).toEqual(catalog.rules[0]);draft.rules[0].percent='0';expect(buildCatalog(draft).catalog?.rules[0]).toMatchObject({numerator:'0',denominator:'1'});});
+});

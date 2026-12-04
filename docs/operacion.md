@@ -19,6 +19,14 @@ La demo se abre en http://127.0.0.1:4200, sólo en la máquina local, con datos 
 
 `npm run pilot` produce un informe local reproducible en `artifacts/` con tiempos de simulaciones y la comprobación de conservación de un snapshot. Es una carga sintética local: no mide latencia de AWS ni productividad comercial.
 
+## Crear catálogos y consultar propuestas
+
+El administrador puede usar el formulario visual, una plantilla CSV compatible con Excel o el editor JSON avanzado. La plantilla básica contiene `codigo;producto;precio`; la columna código puede quedar vacía para productos nuevos, pero debe conservarse para actualizar referencias existentes. El precio es unitario en la moneda elegida, sin símbolos ni separadores de miles. La hoja se guarda como CSV UTF-8; XLSX directo no está soportado en esta entrega. Opciones, incompatibilidades y reglas se revisan en el formulario. Importar prepara un borrador y nunca publica por sí solo.
+
+La aplicación incluye un prompt copiable/descargable para adaptar otras hojas. Su ensayo con datos sintéticos y los límites de una futura integración de IA están descritos en [ADR 008](architecture/008-usabilidad-catalogos-y-propuestas.md). No se envían catálogos automáticamente a proveedores ni se activa un plan de IA o cobro.
+
+`/propuestas` lista únicamente el espacio autorizado mediante `GET /api/v1/quotes`, con continuación y apertura del snapshot. Los roles que pueden consultar propuestas conservan esa capacidad; un cambio de sesión o espacio reinicia el listado. La consulta ordena por fecha y referencia, incluye las propuestas históricas y utiliza un presupuesto explícito. Si devuelve `QUOTE_LIST_LIMIT`, revisar el volumen y preparar un índice temporal; no interpretar el error como una lista vacía ni presentar datos parciales como completos.
+
 ## Preparar la nube
 
 El stack `infra/template.yaml` declara ocho Lambdas (Web SSR, Catálogos, Cotizaciones, Equipo, Incorporación, Salud, Interés y Gestión de solicitudes), HTTP API, Cognito, cuatro tablas propias por dominio, CloudFront OAC y aliases A/AAAA. Equipo e Incorporación comparten la tabla de identidad; captura y revisión comparten la tabla de Interés. La aceptación incluye condiciones/transacciones reales y operaciones con JWT en navegador, con evidencia por entrega. No hay recursos de demo en el stack. Requiere una zona pública existente de lynxpardelle.com y un certificado ACM en us-east-1 que cubra el subdominio de cada ambiente. Un wildcard `*.lynxpardelle.com` cubre los tres nombres previstos.

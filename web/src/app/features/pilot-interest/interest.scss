@@ -1,0 +1,15 @@
+.interest-received h3 { font-size: .95rem; margin-bottom: .6rem; }
+.interest-received > [role="status"] > p { font-size: .9rem; }
+.interest-reference { user-select: all; }
+button.interest-copy { min-height: 44px; background: transparent; color: var(--accent); font-size: .8rem; }
+button.interest-copy:hover:not(:disabled) { background: #e8eddf; }
+.interest-copy-feedback { font-size: .75rem!important; color: var(--muted); margin-block: .65rem 0; }
+.interest-next { border-top: 1px solid var(--line); padding-top: 1.4rem; margin-top: 1.5rem; }
+.interest-next ol { padding-left: 1.25rem; margin-block: .8rem 1.4rem; font-size: .85rem; color: var(--muted); }
+.interest-next li { padding-left: .25rem; margin-bottom: .8rem; }
+.interest-account-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.interest-account-actions > button { font-size: .85rem; }
+.interest-account-actions > button.secondary { background: transparent; color: var(--accent); }
+.interest-account-actions > button.secondary:hover:not(:disabled) { background: #e8eddf; }
+.interest-account-help { font-size: .75rem!important; color: var(--muted); margin-block: .8rem 1.5rem; }
+@media(max-width:540px) { .interest-account-actions { flex-direction: column; align-items: stretch; } }

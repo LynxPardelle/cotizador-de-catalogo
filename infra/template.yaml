@@ -766,6 +766,12 @@ Resources:
             ApiId: !Ref ProductApi
             Path: /api/v1/quotes
             Method: POST
+        ListQuotes:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ProductApi
+            Path: /api/v1/quotes
+            Method: GET
         GetQuote:
           Type: HttpApi
           Properties:

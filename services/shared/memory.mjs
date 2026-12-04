@@ -2,6 +2,7 @@ import { conflict, notFound } from './errors.mjs';
 import { hash } from './http.mjs';
 import { quotaExceeded, usageMetric, monthlyPeriod } from './quota.mjs';
 import { summarizePilotMetrics } from '../quoting/domain/pilot-metrics.mjs';
+import { quoteListRequest, quoteListPage } from '../quoting/domain/quote-list.mjs';
 
 export function createMemoryRepositories() {
   const catalogs = new Map();
@@ -47,6 +48,10 @@ export function createMemoryRepositories() {
       },
     },
     quotes: {
+      async list(org,options={}) {
+        const request=quoteListRequest(org,options);
+        return quoteListPage([...quotes].filter(([key])=>key.startsWith(`${org}/`)).map(([,quote])=>({quote})),request);
+      },
       async metrics(org,window) {
         const records=[...quotes].filter(([key])=>key.startsWith(`${org}/`)).map(([key,quote])=>({quote,actorKey:quoteActors.get(key)}));
         const events=[...corrections].filter(([key])=>key.startsWith(`${org}/`)).map(([,record])=>record.correction);

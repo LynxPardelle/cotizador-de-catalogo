@@ -54,6 +54,10 @@ TASK-002 y TASK-005 quedaron aceptadas en development con servicios administrado
 
 - **TASK-016** Incorporar organizaciones preseleccionadas: preparación privada del operador y ruta del contacto con correo actual confirmado/verificado, elección expresa de un espacio administrado y consentimientos versionados. Equipo e invitaciones y publicación de catálogos conservan sus pantallas y permisos actuales. Comprobaciones IAM mínimas de administrador + vendedor distintos con cuentas vigentes y catálogo/revisión autorizado activo/vigente; acuerdos, fecha UTC y pendientes con historial transaccional, versiones, replay y conservación del TTL. Retirar la preselección pausa el flujo. Lista para coordinar el inicio no inicia el piloto ni un cobro. Desplegada y verificada en development: 299 pruebas locales, cinco bloques AWS y dos sesiones de navegador con JWT real, con [diseño](../docs/architecture/007-incorporacion-del-piloto.md) y [evidencia](../docs/verificacion.md); Stripe sigue pendiente.
 
+## Revisión manual: accesibilidad del flujo comercial
+
+- **TASK-017** Mejorar el recibo de interés con explicación de folio, acceso a Crear cuenta/Iniciar sesión y próximos pasos; recuperación de incorporación con cambio explícito de cuenta sin relajar el correo autorizado. Formulario visual de catálogos, plantilla/importación CSV compatible con Excel, revisión previa, edición de revisiones y prompt de ayuda. Lista privada `/propuestas` con fechas, moneda, referencias, apertura y paginación ligada al espacio, incluyendo históricos sin modificar snapshots. [Decisión](../docs/architecture/008-usabilidad-catalogos-y-propuestas.md). La evidencia de validación local y AWS se registra en [Verificación](../docs/verificacion.md). La conversión IA integrada, carga XLSX directa y su oferta comercial quedan pendientes; Stripe continúa pendiente.
+
 ## Verificación y evidencia
 
 

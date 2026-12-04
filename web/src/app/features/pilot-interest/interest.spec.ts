@@ -13,7 +13,7 @@ import { RuntimeConfig } from '../../core/runtime-config';
 const valid={organizationName:'Organización sintética',contactEmail:'pilot@example.invalid',sector:'Mobiliario',currentMethod:'spreadsheets',monthlyQuotes:'21-100',twoParticipants:'yes',timeAvailability:'not-sure',contactConsent:true};
 const endpoint='/api/v1/pilot-interest';
 function setup(browser=true){
-  TestBed.configureTestingModule({providers:[provideRouter(routes),provideHttpClient(withInterceptors([authInterceptor])),provideHttpClientTesting(),{provide:Auth,useValue:{available:false,role:'reader',busy:()=>false,error:()=>'',bearer:()=> 'private-token'}},{provide:WorkspaceContext,useValue:{activeOrganizationId:signal('private-org'),sessionVersion:signal(0),memberships:signal([]),error:signal(''),busy:signal(false)}},...(browser?[]:[{provide:RuntimeConfig,useValue:{browser:false}}])]});
+  TestBed.configureTestingModule({providers:[provideRouter(routes),provideHttpClient(withInterceptors([authInterceptor])),provideHttpClientTesting(),{provide:Auth,useValue:{available:false,role:'reader',busy:()=>false,error:()=>'',bearer:()=> 'private-token',signup:vi.fn(),login:vi.fn()}},{provide:WorkspaceContext,useValue:{activeOrganizationId:signal('private-org'),sessionVersion:signal(0),memberships:signal([]),error:signal(''),busy:signal(false)}},...(browser?[]:[{provide:RuntimeConfig,useValue:{browser:false}}])]});
   return TestBed.inject(HttpTestingController);
 }
 function component(harness:RouterTestingHarness){return harness.routeDebugElement!.componentInstance as {model:{set:(value:typeof valid)=>void};submit:(event:Event)=>Promise<void>};}
@@ -72,6 +72,44 @@ describe('Public pilot interest',()=>{
     const form=component(harness);form.model.set(valid);harness.detectChanges();const operation=form.submit(new Event('submit'));const request=http.expectOne(endpoint);
     request.flush({reference:'another-reference',status:'received'},{status:202,statusText:'Accepted'});await operation;harness.detectChanges();
     expect(harness.routeNativeElement!.textContent).not.toContain('Interés recibido');expect(harness.routeNativeElement!.textContent).toContain('Reintentar envío');http.verify();
+  });
+
+  it('explains the receipt folio and account next steps only after a confirmed submission',async()=>{
+    const http=setup();const harness=await RouterTestingHarness.create('/piloto/interes');await harness.fixture.whenStable();
+    const page=harness.routeNativeElement!;expect(page.querySelector('[data-testid="interest-signup"]')).toBeNull();
+    const form=component(harness);form.model.set(valid);harness.detectChanges();const saving=form.submit(new Event('submit'));const request=http.expectOne(endpoint);const reference=request.request.body.requestId;
+    request.flush({reference,status:'received'},{status:202,statusText:'Accepted'});await saving;harness.detectChanges();
+    expect(page.textContent).toContain('Folio de tu solicitud');expect(page.textContent).toContain('identifica tu solicitud');expect(page.textContent).toContain('no crea ni activa una cuenta');expect(page.textContent).toContain('no reserva una plaza');
+    expect(page.textContent).toContain('mismo correo de contacto');expect(page.textContent).toContain('confirma tu correo');expect(page.textContent).toContain('enlace de incorporación');
+    expect(page.textContent).not.toContain(valid.contactEmail);expect(page.querySelector<HTMLButtonElement>('[data-testid="interest-signup"]')).not.toBeNull();expect(page.querySelector<HTMLButtonElement>('[data-testid="interest-login"]')).not.toBeNull();
+    http.verify();
+  });
+
+  it('offers separate registration and sign-in actions without passing the applicant email or folio to authentication',async()=>{
+    const http=setup();const harness=await RouterTestingHarness.create('/piloto/interes');await harness.fixture.whenStable();const form=component(harness);form.model.set(valid);harness.detectChanges();
+    const saving=form.submit(new Event('submit'));const request=http.expectOne(endpoint);request.flush({reference:request.request.body.requestId,status:'received'});await saving;harness.detectChanges();
+    const auth=TestBed.inject(Auth);const page=harness.routeNativeElement!;page.querySelector<HTMLButtonElement>('[data-testid="interest-signup"]')!.click();expect(auth.signup).toHaveBeenCalledExactlyOnceWith('/cotizar');
+    page.querySelector<HTMLButtonElement>('[data-testid="interest-login"]')!.click();expect(auth.login).toHaveBeenCalledExactlyOnceWith('/cotizar');http.expectNone(req=>req.url.includes('pilot-onboarding'));http.verify();
+  });
+
+  it('copies only the confirmed folio and announces success without involving authentication',async()=>{
+    const original=Object.getOwnPropertyDescriptor(navigator,'clipboard');const writeText=vi.fn(async()=>{});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}});
+    try{
+      const http=setup();const harness=await RouterTestingHarness.create('/piloto/interes');await harness.fixture.whenStable();const form=component(harness);form.model.set(valid);harness.detectChanges();
+      const saving=form.submit(new Event('submit'));const request=http.expectOne(endpoint);const reference=request.request.body.requestId;request.flush({reference,status:'received'});await saving;harness.detectChanges();
+      const page=harness.routeNativeElement!;const copy=page.querySelector<HTMLButtonElement>('[data-testid="interest-copy-folio"]');expect(copy).not.toBeNull();copy!.click();await harness.fixture.whenStable();harness.detectChanges();
+      expect(writeText).toHaveBeenCalledExactlyOnceWith(reference);expect(page.querySelector('#interest-copy-feedback')?.textContent).toContain('Folio copiado');expect(TestBed.inject(Auth).signup).not.toHaveBeenCalled();expect(TestBed.inject(Auth).login).not.toHaveBeenCalled();expect(page.textContent).not.toContain(valid.contactEmail);http.verify();
+    }finally{if(original)Object.defineProperty(navigator,'clipboard',original);else Reflect.deleteProperty(navigator,'clipboard');}
+  });
+
+  it.each(['missing','denied'])('keeps the visible folio and account actions available when clipboard is %s',async(mode)=>{
+    const original=Object.getOwnPropertyDescriptor(navigator,'clipboard');const writeText=vi.fn(async()=>{throw new Error('Clipboard denied');});Object.defineProperty(navigator,'clipboard',{configurable:true,value:mode==='missing'?undefined:{writeText}});
+    try{
+      const http=setup();const harness=await RouterTestingHarness.create('/piloto/interes');await harness.fixture.whenStable();const form=component(harness);form.model.set(valid);harness.detectChanges();
+      const saving=form.submit(new Event('submit'));const request=http.expectOne(endpoint);const reference=request.request.body.requestId;request.flush({reference,status:'received'});await saving;harness.detectChanges();
+      const page=harness.routeNativeElement!;const copy=page.querySelector<HTMLButtonElement>('[data-testid="interest-copy-folio"]');expect(copy).not.toBeNull();copy!.click();await harness.fixture.whenStable();harness.detectChanges();
+      expect(page.querySelector('#interest-copy-feedback')?.textContent).toContain('Selecciona el folio visible');expect(page.querySelector('.interest-reference')?.textContent).toBe(reference);expect(page.querySelector<HTMLButtonElement>('[data-testid="interest-signup"]')?.disabled).toBe(false);expect(page.querySelector<HTMLButtonElement>('[data-testid="interest-login"]')?.disabled).toBe(false);expect(page.textContent).not.toContain('Folio copiado');expect(page.textContent).not.toContain(valid.contactEmail);http.verify();
+    }finally{if(original)Object.defineProperty(navigator,'clipboard',original);else Reflect.deleteProperty(navigator,'clipboard');}
   });
 
   it('keeps a rate-limited submission available for a safe retry without claiming contact or admission',async()=>{

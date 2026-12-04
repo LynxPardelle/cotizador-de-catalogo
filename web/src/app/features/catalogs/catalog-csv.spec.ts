@@ -1,0 +1,9 @@
+import { importProductCsv } from './catalog-csv';
+import { blankProduct } from './catalog-draft';
+describe('Spreadsheet product import',()=>{
+  it('accepts BOM, semicolon, quoted line breaks and precise decimal commas',()=>{const result=importProductCsv('\ufeffcodigo;producto;precio\r\ndesk;"Escritorio;\nmodular";4500,25\r\n',[],2);expect(result.issues).toEqual([]);expect(result.products?.[0]).toMatchObject({id:'desk',name:'Escritorio;\nmodular',price:'4500.25'});});
+  it('supports comma-separated CSV with escaped quotes',()=>{const result=importProductCsv('producto,precio\n"Silla ""premium""",1500.00',[],2);expect(result.issues).toEqual([]);expect(result.products?.[0].name).toBe('Silla "premium"');});
+  it('updates matching codes without removing options or other products',()=>{const old={...blankProduct('desk'),name:'Anterior',price:'1.00',options:[{id:'oak',name:'Roble',price:'2.00'}],incompatibleOptions:[]};const chair={...blankProduct('chair'),name:'Silla',price:'5.00'};const result=importProductCsv('codigo;producto;precio\ndesk;Nuevo;10.00',[old,chair],2);expect(result.products?.[0].options).toEqual(old.options);expect(result.products?.[1]).toEqual(chair);expect(result.summary).toEqual({added:0,updated:1,retained:1});});
+  it.each(['producto;precio;precio\nA;1;2','producto;precio;secreto\nA;1;x','producto;precio\n=HYPERLINK(x);1','producto;precio\nA;=1+1','producto;precio\n"sin cierre;1'])('rejects invalid headers, formulas and malformed CSV',text=>{const result=importProductCsv(text,[],2);expect(result.issues.length).toBeGreaterThan(0);expect(result.products).toBeUndefined();});
+  it('reports the physical row and never partially applies an invalid import',()=>{const result=importProductCsv('codigo;producto;precio\na;Bien;1.00\nb;Mal;1.001',[],2);expect(result.products).toBeUndefined();expect(result.issues.some(issue=>issue.row===3)).toBe(true);});
+});

@@ -23,6 +23,7 @@
     "quoting/index.mjs",
     "quoting/domain/price.mjs",
     "quoting/domain/pilot-metrics.mjs",
+    "quoting/domain/quote-list.mjs",
     "shared/auth.mjs",
     "shared/dynamo.mjs",
     "shared/errors.mjs",

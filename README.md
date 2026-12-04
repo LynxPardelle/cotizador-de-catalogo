@@ -13,6 +13,7 @@ Cotizaciones que conservan sus reglas. Publica catálogos versionados, configura
 - [Convocatoria e invitación del piloto](docs/piloto/convocatoria.md)
 - [Gestión privada de solicitudes](docs/architecture/006-gestion-solicitudes-piloto.md)
 - [Incorporación y preparación del piloto](docs/architecture/007-incorporacion-del-piloto.md)
+- [Catálogos visuales, hojas de cálculo y lista de propuestas](docs/architecture/008-usabilidad-catalogos-y-propuestas.md)
 - [Operación y despliegue](docs/operacion.md)
 - [Promoción development → testing → main](docs/promocion.md)
 

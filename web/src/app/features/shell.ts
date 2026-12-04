@@ -16,6 +16,7 @@ import { ApplicationsAccess } from '../core/applications-access';
       <a routerLink="/" class="brand" aria-label="CotiTrama, inicio"><span class="brand-mark" aria-hidden="true">ct</span>CotiTrama</a>
       <nav aria-label="Principal">
         <a routerLink="/cotizar" routerLinkActive="active">Cotizar</a>
+        <a routerLink="/propuestas" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Propuestas</a>
         <a routerLink="/catalogos" routerLinkActive="active">Catálogos</a>
         <a routerLink="/equipo" routerLinkActive="active">Equipo</a>
         <a routerLink="/consumo" routerLinkActive="active">Consumo</a>

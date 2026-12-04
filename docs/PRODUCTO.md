@@ -12,6 +12,14 @@ Publicar catálogo v1 → configurar productos → revisar desglose → guardar 
 
 Cada organización posee sus catálogos y propuestas. Un administrador publica; vendedores y administradores cotizan; lectores consultan. La emisión es idempotente: una repetición conserva el mismo identificador y un cambio de contenido con la misma clave devuelve conflicto.
 
+## Catálogos y consulta de propuestas
+
+La administración permite crear un catálogo mediante formulario visual o cargar una plantilla CSV compatible con Excel. El formato básico usa `codigo;producto;precio`, con código opcional para productos nuevos y precio unitario sin símbolos ni separadores de miles. El usuario elige moneda y vigencia, revisa errores por fila y confirma la publicación. Las opciones y reglas se mantienen en el formulario, y el JSON queda como herramienta avanzada. No hay carga directa de libros XLSX: se exporta la hoja a CSV UTF-8.
+
+Un prompt copiable ayuda a convertir otras hojas al formato admitido, sin inventar precios ni resolver datos ambiguos por su cuenta. La aplicación no envía documentos automáticamente a una IA. La conversión integrada y su posible cupo en planes superiores son una hipótesis pendiente de evaluación, no una prestación de pago activa.
+
+La pantalla `/propuestas` lista las propuestas guardadas del espacio autorizado y permite abrir su detalle. Las nuevas revisiones de catálogo no alteran las propuestas anteriores. El listado conserva los históricos y aplica un presupuesto explícito; para volúmenes superiores se requiere evolucionar la consulta, sin mostrar resultados incompletos como completos. [Diseño y límites](architecture/008-usabilidad-catalogos-y-propuestas.md).
+
 ## Identidad y dirección
 
 CotiTrama sustituye al nombre descriptivo Cotizador de Catálogo. Producción: `cotitrama.lynxpardelle.com`. La elección y sus límites se registran en [la decisión de producto](architecture/002-cotitrama-producto.md).

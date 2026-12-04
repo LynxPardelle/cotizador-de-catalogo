@@ -48,14 +48,16 @@ No cambies roles ni retires compañeros durante una tarea medida. Esas comprobac
 
 ## 3. Prepara el catálogo con el administrador
 
-Este paso corresponde al administrador, acompañado por el facilitador. La publicación actual usa un documento JSON; no hay un asistente para importar hojas de cálculo.
+Este paso corresponde al administrador, acompañado por el facilitador. Puedes crear el catálogo con el formulario visual o importar una hoja CSV compatible con Excel. El editor JSON sigue disponible como opción avanzada para los ejercicios preparados por el facilitador.
 
 1. Abre **Catálogos**. El facilitador te entregará el documento revisado para tu organización y las condiciones autorizadas de las tareas. Durante los ejercicios medidos conserva en privado el resultado de referencia hasta terminar ambos métodos; los ejemplos resueltos se usan sólo en la práctica.
-2. Pega ese documento en **Documento del catálogo (JSON)**. Revisa nombre, versión, moneda, vigencia y los productos previstos antes de pulsar **Publicar nueva versión**. El documento expresa los importes en unidades menores; pide ayuda al facilitador para modificarlo.
-3. Comprueba que aparecen el catálogo, la versión y los precios acordados. Una versión publicada conserva su contenido; para cambiarla se publica otra versión.
+2. Para crear desde cero, completa nombre, moneda y vigencia y añade productos con sus precios habituales, por ejemplo `4500.00` MXN. Para cargar una hoja, descarga la plantilla `codigo;producto;precio`, complétala en Excel y guárdala como CSV UTF-8. Carga o pega el CSV y revisa los errores por fila y el resumen antes de aplicarlo. Los archivos XLSX no se cargan directamente. Para un catálogo JSON revisado, abre la opción avanzada y pega el documento completo; sus importes están en unidades menores.
+3. Revisa productos, opciones y reglas en la vista previa y confirma la publicación. Comprueba que aparecen el catálogo, la versión y los precios acordados. Una versión publicada conserva su contenido; para cambiarla se publica otra versión. Al importar para actualizar, conserva los códigos: se mantienen los productos no incluidos y las opciones y reglas ya configuradas, sin borrarlos silenciosamente.
 4. Si se acordó practicar con datos de ejemplo, **Cargar ejemplo sintético** prepara un documento de ejemplo de la aplicación. Para los ejercicios del protocolo, el facilitador entrega el [catálogo de práctica](catalogo-practica.json), que se pega en el mismo campo JSON. Revisa qué documento, catálogo y versión se van a publicar antes de guardarlos: ambos ejemplos pueden tener diferencias y no deben mezclarse. La práctica no sustituye al catálogo autorizado de las tareas medidas.
 
 Si ya existe el catálogo, usa **Preparar siguiente versión →** cuando el caso lo indique. Mantén el mismo identificador de catálogo y revisa con el facilitador la nueva versión antes de publicarla. No crees otro catálogo sólo para cambiar un precio.
+
+La ayuda de importación incluye un prompt copiable para convertir otra hoja a la plantilla con una herramienta de IA que tú elijas. Revisa los permisos de los datos antes de compartirlos, copia sólo el bloque CSV resultante y comprueba precios y pendientes. La aplicación no envía hojas automáticamente a un proveedor ni permite que una IA publique un catálogo.
 
 ## 4. Practica una cotización
 
@@ -66,7 +68,7 @@ La primera práctica sirve para aprender y se registra aparte de las tareas medi
 3. Pulsa **Revisar desglose**. Comprueba productos, cantidades, opciones, reglas, moneda y total frente al resultado esperado que te entregaron.
 4. Si quieres ajustar la configuración, cambia la cantidad u opciones y vuelve a revisar. Un desglose todavía no es una propuesta guardada.
 5. Cuando coincida con el caso, pulsa **Confirmar y guardar propuesta**.
-6. Espera **Propuesta guardada** y pulsa **Abrir propuesta**. Guarda su referencia y enlace en la hoja privada del piloto; no hay que publicarlos en el repositorio.
+6. Espera **Propuesta guardada** y pulsa **Abrir propuesta**. Después puedes encontrarla en **Propuestas**, dentro del espacio correcto, y abrir su detalle. Guarda su referencia y enlace en la hoja privada del piloto; no hay que publicarlos en el repositorio.
 
 Si aparece un error, conserva la pantalla y comunícalo antes de recargar. Cuando el contenido siga siendo el mismo, reintentar desde el mismo flujo conserva la referencia de la solicitud. Cambiar la configuración o iniciar otra cotización puede crear una propuesta nueva; no lo uses como sustituto de comprobar si la primera se guardó.
 

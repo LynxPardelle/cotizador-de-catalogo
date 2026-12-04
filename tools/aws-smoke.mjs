@@ -260,6 +260,30 @@ export async function main(args=process.argv.slice(2)) {
       assert.deepEqual(saved,issued,'Saved proposal changed after a new catalog revision.');
       assert.deepEqual(saved.lines[0].selectedOptions.find(option=>option.id==='oak'),{id:'oak',name:'Roble',priceMinor:'80000'},'Saved option details changed.');
     });
+    await check('private-proposal-list-pagination-snapshots-and-organization-bound-cursor',async()=>{
+      const second=await invoke(outputs.QuotesFunctionName,event(owner,'POST','/quotes',{...request,items:[{...request.items[0],quantity:2}]},`qa-${manifest.runId}-list-second`));
+      assert.ok([200,201].includes(second.statusCode));
+      const another=JSON.parse(second.body);assert.notEqual(another.quoteId,issued.quoteId);
+      const before=await call(outputs.QuotesFunctionName,event(owner,'GET','/quotes/usage'),200);
+      const page=await call(outputs.QuotesFunctionName,{...event(owner,'GET','/quotes'),rawQueryString:'limit=1'},200);
+      assert.equal(page.quotes.length,1);assert.ok(page.nextCursor);assert.ok(page.asOf);
+      assert.deepEqual(Object.keys(page.quotes[0]).sort(),['quoteId','issuedAt','catalogId','version','totalMinor','currency','currencyExponent'].sort());
+      const next=await call(outputs.QuotesFunctionName,{...event(owner,'GET','/quotes'),rawQueryString:`limit=1&cursor=${encodeURIComponent(page.nextCursor)}`},200);
+      assert.equal(next.asOf,page.asOf);assert.equal(next.quotes.length,1);
+      assert.notEqual(page.quotes[0].quoteId,next.quotes[0].quoteId);
+      const listed=new Set([page.quotes[0].quoteId,next.quotes[0].quoteId]);let cursor=next.nextCursor;
+      for(let count=0;cursor&&(!listed.has(issued.quoteId)||!listed.has(another.quoteId))&&count<100;count++){
+        const following=await call(outputs.QuotesFunctionName,{...event(owner,'GET','/quotes'),rawQueryString:`limit=50&cursor=${encodeURIComponent(cursor)}`},200);
+        assert.equal(following.asOf,page.asOf);for(const row of following.quotes){assert.ok(!listed.has(row.quoteId));listed.add(row.quoteId);}cursor=following.nextCursor;
+      }
+      assert.ok(listed.has(issued.quoteId)&&listed.has(another.quoteId));
+      await call(outputs.QuotesFunctionName,{...event(other,'GET','/quotes'),rawQueryString:`limit=1&cursor=${encodeURIComponent(page.nextCursor)}`},400);
+      await call(outputs.QuotesFunctionName,{...event(owner,'GET','/quotes'),rawQueryString:'limit=0'},400);
+      const otherList=await call(outputs.QuotesFunctionName,event(other,'GET','/quotes'),200);assert.ok(otherList.quotes.every(row=>!listed.has(row.quoteId)));
+      assert.deepEqual(await call(outputs.QuotesFunctionName,event(owner,'GET',`/quotes/${issued.quoteId}`),200),issued);
+      assert.deepEqual(await call(outputs.QuotesFunctionName,event(owner,'GET','/quotes/usage'),200),before);
+      report.proposalList={pagination:true,organizationBoundCursor:true,otherOrganizationIsolated:true,snapshotPreserved:true,noReadConsumption:true};
+    });
     await check('organization-boundaries-before-invitation',async()=>{
       await call(outputs.QuotesFunctionName,event(other,'GET',`/quotes/${issued.quoteId}`),404);
       await call(outputs.CatalogFunctionName,event(other,'GET',`/catalogs/${catalog.catalogId}/versions/1`),404);

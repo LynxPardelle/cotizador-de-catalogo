@@ -66,7 +66,12 @@ describe('CotiTrama', () => {
     TestBed.inject(RuntimeConfig).settings.set({ productName: 'CotiTrama', demo: true });
     const harness = await RouterTestingHarness.create('/catalogos');
     await harness.fixture.whenStable();
-    const button = harness.routeNativeElement?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const sample = [...harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === 'Cargar ejemplo sintético');
+    sample!.click();
+    await harness.fixture.whenStable();
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('[data-testid="review-catalog"]')!.click();
+    await harness.fixture.whenStable();
+    const button = harness.routeNativeElement?.querySelector<HTMLButtonElement>('[data-testid="publish-catalog"]');
     expect(button).not.toBeNull();
     button!.click();
     await harness.fixture.whenStable();

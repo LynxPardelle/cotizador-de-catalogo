@@ -28,6 +28,8 @@ La matriz expresa posicionamiento, no tres productos habilitados ni prestaciones
 
 No se incluyen por estos importes exportación PDF, integración CRM, SSO empresarial, automatizaciones externas, disponibilidad garantizada, soporte permanente ni uso ilimitado. El estado funcional de la gestión de miembros y sus límites operativos se verifica aparte; su existencia no activa la contratación de Equipo o Empresa.
 
+El formulario visual, la plantilla CSV y el prompt de conversión forman parte del núcleo de carga de catálogos, sin un cargo de IA. Una futura conversión integrada podría diferenciar Equipo y Empresa mediante cupos mensuales, pero todavía requiere evaluación de exactitud, costo, latencia y límites por organización. No está activada ni incluida como prestación comercial confirmada. [Ensayo y condiciones](architecture/008-usabilidad-catalogos-y-propuestas.md).
+
 ## Referencias comerciales y justificación de la hipótesis
 
 La comparación sirve para evaluar la estructura de la oferta; no demuestra que CotiTrama sea equivalente ni que haya clientes dispuestos a pagar. Precios oficiales consultados el 19 de noviembre de 2026, expresados en la moneda publicada, sin conversión de divisas:

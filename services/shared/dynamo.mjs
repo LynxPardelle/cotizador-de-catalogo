@@ -5,6 +5,7 @@ import { hash } from './http.mjs';
 import { conflict, HttpError, notFound } from './errors.mjs';
 import { quotaExceeded, usageMetric, monthlyPeriod } from './quota.mjs';
 import { summarizePilotMetrics } from '../quoting/domain/pilot-metrics.mjs';
+import { quoteListRequest, quoteListPage } from '../quoting/domain/quote-list.mjs';
 
 const documentClient = () => DynamoDBDocumentClient.from(new DynamoDBClient({}),{marshallOptions:{removeUndefinedValues:true}});
 const orgKey = org => `ORG#${org}`;
@@ -12,6 +13,7 @@ const catalogKey = (id,version) => `CATALOG#${id}#VERSION#${String(version).padS
 const quoteKey = id => `QUOTE#${id}`;
 const replayKey = key => `IDEMPOTENCY#${hash(key)}`;
 const METRICS_BUDGET=Object.freeze({maxPages:100,maxRecords:30000,deadlineMs:6000});
+const QUOTE_LIST_BUDGET=Object.freeze({maxPages:100,maxRecords:30000,deadlineMs:6000});
 function requireTable(table) { if (!table) throw new Error('Missing required table configuration'); return table; }
 const headKey=id=>`HEAD#${id}`;
 const retryable=()=>new HttpError(409,'USAGE_BUSY','Otra operación actualizó el consumo. Vuelve a intentarlo con la misma solicitud.');
@@ -105,10 +107,12 @@ export function createCatalogRepository({client=documentClient(),table=process.e
   return repository;
 }
 
-export function createQuoteRepository({client=documentClient(),table=process.env.QUOTES_TABLE,metricsBudget=METRICS_BUDGET,metricsNow=()=>performance.now()}={}) {
+export function createQuoteRepository({client=documentClient(),table=process.env.QUOTES_TABLE,metricsBudget=METRICS_BUDGET,metricsNow=()=>performance.now(),listBudget=QUOTE_LIST_BUDGET,listNow=()=>performance.now()}={}) {
   requireTable(table);
   const metricsLimits={...METRICS_BUDGET,...metricsBudget};
   if(Object.values(metricsLimits).some(value=>!Number.isSafeInteger(value) || value<1) || typeof metricsNow!=='function') throw new Error('Invalid internal metrics budget');
+  const listLimits={...QUOTE_LIST_BUDGET,...listBudget};
+  if(Object.values(listLimits).some(value=>!Number.isSafeInteger(value) || value<1) || typeof listNow!=='function') throw new Error('Invalid internal quote list budget');
   const rawGet=async(org,SK)=>(await client.send(new GetCommand({TableName:table,Key:{PK:orgKey(org),SK},ConsistentRead:true}))).Item;
   async function ensureCounter(org,period) {
     const SK=`USAGE#${period.key}`;const current=await rawGet(org,SK);if(current) return countValue(current);
@@ -120,6 +124,18 @@ export function createQuoteRepository({client=documentClient(),table=process.env
   }
   const repository={
     usage:ensureCounter,
+    async list(org,options={}) {
+      const request=quoteListRequest(org,options);const began=listNow();let pages=0,rows=0,ExclusiveStartKey;const records=[];
+      const exceeded=()=>new HttpError(503,'QUOTE_LIST_LIMIT','El histórico supera el tamaño de consulta del piloto. Solicita una revisión operativa.');
+      const check=()=>{if(listNow()-began>=listLimits.deadlineMs) throw exceeded();};
+      do {
+        check();if(pages>=listLimits.maxPages) throw exceeded();pages++;
+        const page=await client.send(new QueryCommand({TableName:table,KeyConditionExpression:'PK = :pk AND begins_with(SK, :prefix)',ExpressionAttributeValues:{':pk':orgKey(org),':prefix':'QUOTE#'},ProjectionExpression:'#quote.#id, #quote.#issuedAt, #quote.#catalogId, #quote.#version, #quote.#totalMinor, #quote.#currency, #quote.#exponent',ExpressionAttributeNames:{'#quote':'quote','#id':'quoteId','#issuedAt':'issuedAt','#catalogId':'catalogId','#version':'version','#totalMinor':'totalMinor','#currency':'currency','#exponent':'currencyExponent'},ConsistentRead:true,ExclusiveStartKey}));
+        check();rows+=(page.Items ?? []).length;if(rows>listLimits.maxRecords) throw exceeded();
+        records.push(...(page.Items ?? []));ExclusiveStartKey=page.LastEvaluatedKey;
+      } while(ExclusiveStartKey);
+      const result=quoteListPage(records,request);check();return result;
+    },
     async metrics(org,window) {
       const began=metricsNow();let pages=0,recordsRead=0,halted=false;
       const limit=()=>{halted=true;return new HttpError(503,'METRICS_LIMIT','El histórico supera el tamaño de consulta del piloto. Solicita una revisión operativa.');};

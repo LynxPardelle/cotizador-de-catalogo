@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { CatalogStore } from './features/catalogs/catalog.store';
 import { QuoteStore } from './features/quotes/quote.store';
 import { TeamStore } from './features/team/team.store';
+import { QuoteListStore } from './features/quotes/quote-list.store';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', title: 'CotiTrama · Cotiza con reglas claras', loadComponent: () => import('./features/landing/landing').then((module) => module.Landing) },
@@ -16,6 +17,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/shell').then((module) => module.Shell),
     children: [
       { path: 'cotizar', title: 'Nueva cotización · CotiTrama', providers: [QuoteStore], loadComponent: () => import('./features/quotes/quote-workspace').then((m) => m.QuoteWorkspace) },
+      { path: 'propuestas', title: 'Propuestas · CotiTrama', providers: [QuoteListStore], loadComponent: () => import('./features/quotes/quote-list').then((m) => m.QuoteList) },
       { path: 'catalogos', title: 'Catálogos · CotiTrama', providers: [CatalogStore], loadComponent: () => import('./features/catalogs/catalogs').then((m) => m.Catalogs) },
       { path: 'equipo', title: 'Equipo · CotiTrama', providers: [TeamStore], loadComponent: () => import('./features/team/team').then((m) => m.Team) },
       { path: 'consumo', title: 'Consumo · CotiTrama', loadComponent: () => import('./features/usage/usage').then((m) => m.Usage) },

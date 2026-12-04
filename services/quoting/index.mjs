@@ -5,6 +5,7 @@ import { notFound, badRequest } from '../shared/errors.mjs';
 import { calculatePrice } from './domain/price.mjs';
 import { planFor, usageMetric, monthlyPeriod } from '../shared/quota.mjs';
 import { pilotWindow, metricsDays, correctionReasons } from './domain/pilot-metrics.mjs';
+import { quoteListOptions } from './domain/quote-list.mjs';
 
 export function createQuotingHandler({repository,readCatalog,authorize=identity,clock=()=>new Date(),newId=randomUUID}) {
   return httpHandler(async(event,correlationId)=>{
@@ -12,6 +13,7 @@ export function createQuotingHandler({repository,readCatalog,authorize=identity,
     const plan=user.plan ?? planFor();
     const method=event.requestContext?.http?.method;
     const path=event.rawPath;
+    if(method==='GET' && path==='/api/v1/quotes') return response(200,await repository.list(user.organizationId,{...quoteListOptions(event),now:clock()}),correlationId);
     if(method==='GET' && path==='/api/v1/quotes/metrics') {
       requireRole(user,['admin']);
       return response(200,await repository.metrics(user.organizationId,pilotWindow(metricsDays(event),clock())),correlationId);

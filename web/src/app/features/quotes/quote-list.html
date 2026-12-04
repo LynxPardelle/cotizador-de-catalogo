@@ -1,0 +1,21 @@
+<main class="workspace">
+  <div class="page-heading"><div><p class="eyebrow">Área comercial</p><h1>Propuestas</h1><p class="lede">Consulta y abre las propuestas emitidas en este espacio.</p></div><a class="button" routerLink="/cotizar">Nueva cotización <span aria-hidden="true">→</span></a></div>
+  @if (!signedIn()) {
+    <section class="empty-state"><h2>Las propuestas de tu organización</h2><p>Inicia sesión para consultar el historial de tu espacio.</p><button type="button" (click)="auth.login('/propuestas')">Iniciar sesión</button></section>
+  } @else if (!hasWorkspace()) {
+    <section class="empty-state"><h2>Comprueba tu espacio de trabajo</h2><p>Selecciona un espacio al que tengas acceso para consultar sus propuestas.</p></section>
+  } @else {
+    <div class="quote-list-toolbar"><p class="muted">Más recientes primero. Cada propuesta conserva su desglose original.</p><button type="button" class="text-button" [disabled]="store.busy()" (click)="store.load()">Actualizar listado</button></div>
+    @if (store.error()) {<div class="notice error" role="alert"><p>{{ store.error() }}</p><button class="text-button" type="button" [disabled]="store.busy()" (click)="store.retry()">Volver a intentar</button></div>}
+    @if (store.busy()) {<p class="loading" role="status">Cargando propuestas…</p>}
+    @if (store.quotes().length) {
+      <div class="table-scroll"><table class="quote-list-table"><caption class="sr-only">Propuestas del espacio seleccionado</caption><thead><tr><th>Emitida (UTC)</th><th>Referencia</th><th>Catálogo</th><th class="number">Total</th><th><span class="sr-only">Abrir propuesta</span></th></tr></thead><tbody>
+        @for (quote of store.quotes(); track quote.quoteId) {<tr><td class="quote-date">{{ quote.issuedAt | date:'dd/MM/yyyy HH:mm':'UTC' }}</td><td class="quote-reference">{{ quote.quoteId }}</td><td>{{ quote.catalogId }}<small>Versión {{ quote.version }}</small></td><td class="number quote-amount">{{ quote.totalMinor | money:quote.currency:quote.currencyExponent }}</td><td><a class="text-link" [routerLink]="['/propuestas',quote.quoteId]" [attr.aria-label]="'Abrir propuesta ' + quote.quoteId">Abrir <span aria-hidden="true">↗</span></a></td></tr>}
+      </tbody></table></div>
+      <nav class="quote-list-pagination" aria-label="Páginas de propuestas"><button type="button" class="text-button" [disabled]="store.busy() || !store.hasPrevious()" (click)="store.previous()">← Anterior</button><span aria-live="polite">Página {{ store.pageNumber() }}</span><button type="button" class="text-button" [disabled]="store.busy() || !store.hasNext()" (click)="store.next()">Siguiente →</button></nav>
+      <p class="quote-list-updated muted">Listado actualizado {{ store.asOf() | date:'dd/MM/yyyy HH:mm':'UTC' }} UTC. Actualiza para incluir nuevas emisiones.</p>
+    } @else if (!store.busy() && !store.error()) {
+      <section class="empty-state"><h2>Todavía no hay propuestas</h2><p>Las propuestas aparecerán aquí después de confirmar y guardar una cotización.</p><a class="button" routerLink="/cotizar">Crear una cotización</a></section>
+    }
+  }
+</main>

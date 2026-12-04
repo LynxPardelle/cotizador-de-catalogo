@@ -5,6 +5,7 @@ h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.035em}h1{font-s
 .prep-heading,.prep-summary{display:flex;align-items:center;justify-content:space-between;gap:2rem;margin-bottom:2rem}
 .prep-summary{padding:1.5rem 0;border-block:1px solid var(--line)}.prep-summary h2,.prep-ref,.prep-workspace-card h3{overflow-wrap:anywhere}
 .prep-ref,.prep-checked,.prep-boundary,.field-help{font-size:.75rem;color:var(--muted)}.prep-checked{text-align:right}.prep-access{max-width:42rem;padding:2rem 0 5rem}
+.prep-recovery{max-width:44rem;padding:1.5rem 0 3rem}.prep-recovery h2{font-size:1.6rem}.prep-recovery ol{padding-left:1.3rem;color:var(--muted)}.prep-recovery li{padding-left:.2rem;margin-bottom:1rem}
 .prep-link-card,.prep-workspace-card{background:#eef1e8;border:1px solid #d3dbc9;padding:1.5rem;margin:2rem 0}.prep-link-card .compact,.prep-actions{margin-top:1rem}
 .prep-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3rem}.prep-section,.prep-form-row>div{min-width:0}
 .prep-checks,.prep-agreements,.prep-history ol{list-style:none;padding:0}.prep-checks>li{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:.8rem;padding:1.25rem 0;border-bottom:1px solid var(--line)}.prep-checks p{margin:.4rem 0 0;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
