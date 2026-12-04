@@ -1,5 +1,50 @@
 # CotiTrama: aceptación de development en AWS
 
+## Revisión manual: catálogo visual, hoja de cálculo y propuestas — 03/12/2026
+
+Runtime final **d53dfc555f90772429345f0526aedc758770fa7a**, con SourceCommit coincidente y stack `cotitrama-development` en **UPDATE_COMPLETE**. [CI del runtime](https://github.com/LynxPardelle/cotizador-de-catalogo/actions/runs/47236245656) correcta. El incremento funcional se publicó en `0f4c38b92b357a3a427dc73082ea39c5dfbce272`, con [CI correcta](https://github.com/LynxPardelle/cotizador-de-catalogo/actions/runs/47234838266); el commit final añade únicamente la contención de la etiqueta accesible de la tabla móvil. Los commits documentales posteriores no cambian el runtime.
+
+### Resultado funcional
+
+- El recibo público explica el folio, permite copiarlo y ofrece Crear cuenta e Iniciar sesión, con instrucciones para confirmar el mismo correo del contacto. No crea cuentas automáticamente, reserva plazas ni envía correos de recepción.
+- La incorporación distingue una sesión no autorizada de una caducidad comprobada y ofrece cambiar de cuenta mediante cierre de sesión de Cognito. La solicitud de revisión manual continúa vigente y preseleccionada. El servicio real devuelve 200 al subject del contacto verificado y 404 a otra identidad; conocer el folio o ser operador no sustituye el correo del contacto. La comprobación permitida del contacto se realizó por IAM, y el rechazo/recuperación se comprobó por separado en navegador con JWT real de QA.
+- Catálogos ofrece formulario visual completo, importación CSV con plantilla y vista previa, y JSON avanzado opcional. El CSV se abre en Excel y se guarda como UTF-8; no se admite XLSX directo. Los precios se introducen en unidades habituales. La importación por código conserva opciones, incompatibilidades, productos omitidos y reglas; requiere aplicar al borrador, revisar y confirmar publicación.
+- `/propuestas` lista y abre los snapshots del espacio autorizado, con fechas, referencias, catálogo/revisión, total/moneda y páginas. Su API valida ámbito y cursor y no consume emisiones. Los históricos se incluyen con presupuesto explícito; no se presenta una consulta incompleta como lista vacía o completa.
+
+### Validación local e independiente
+
+**356 pruebas aprobadas:** 200 servicios/herramientas, 154 Angular y dos de empaquetado. Build Angular SSR, smoke de rutas profundas incluida `/propuestas`, empaquetado repetido, build SAM y cfn-lint correctos. La compilación final no dejó advertencias de presupuesto. Se mantuvieron las versiones y dependencias existentes.
+
+La revisión independiente detectó y verificó la corrección de dos casos: un porcentaje antiguo muy pequeño podía mostrarse como cero sin poder sustituirlo por cero explícito; y reintentar una página tras perder permisos podía conservar un cursor sin historial. También se cubrieron borradores/confirmaciones/respuestas tardías entre espacios y sesiones, carga de archivos tardía, importes enteros exactos y publicación sólo tras revisar la firma vigente del borrador. No quedaron hallazgos bloqueantes abiertos en la revisión local.
+
+### AWS y navegador
+
+**Quince bloques de aceptación AWS** pasaron de nuevo sobre el runtime final: identidades y pertenencias, publicación/precio exacto, ocho reintentos concurrentes de una emisión, conservación del snapshot tras v2, lista/paginación/cursor ligado al espacio/consumo intacto, fronteras de organización, invitaciones y roles actuales, último administrador concurrente, retirada efectiva, web/config/salud, rechazo anónimo y URL SSR sin firma denegada. **Cinco comprobaciones de interés** verificaron recepción, replay/conflicto, validación previa a escritura, ausencia de consulta pública y persistencia del recibo del navegador con consentimiento/TTL. Son fixtures sintéticos, no una cohorte humana.
+
+En navegador, con inicio de sesión real mediante Cognito y JWT en HTTP API:
+
+1. Crear catálogo mediante formulario, precio 4500.00 MXN, revisar y publicar v1 sin JSON.
+2. Cotizar tres unidades, emitir y abrir propuesta por **13500.00 MXN**; verla junto a las dos propuestas del helper en la nueva lista.
+3. Descargar la plantilla y cargar un archivo CSV real: actualizar el producto a 5000.00 y añadir otro a 1500.00; revisar/aplicar/publicar v2. La propuesta v1 conservó **13500.00** y una nueva simulación v2 dio **15000.00**.
+4. Abrir la incorporación con una cuenta QA ajena: rechazo sin datos privados, ayuda visible y Cambiar de cuenta cerró la sesión por Cognito.
+5. Enviar una solicitud pública ficticia, copiar el folio exacto y abrir desde su recibo la pantalla de registro, sin crear otra cuenta ni enviar correos.
+6. En ancho de teléfono de 390 px, detectar y corregir el desbordamiento de una etiqueta `sr-only`: ancho útil y documento finales **375/375 px**, tabla de 740 px dentro de su contenedor desplazable de 335 px. Abrir el enlace de una propuesta y revisar un borrador de catálogo en ese ancho, sin publicarlo. Se restauró el viewport y se cerró la pestaña temporal. Es emulación de tamaño, no aceptación en un teléfono físico.
+7. Copiar el prompt de conversión y comprobar que cerrar sesión oculta las propuestas privadas.
+
+Los dos changesets se revisaron antes de ejecutarse. No hubo eliminaciones ni reemplazos; tablas, pool/client e IAM conservaron su configuración y sólo cambiaron etiquetas de revisión. La adición funcional de infraestructura fue el permiso propio del GET de propuestas. Testing, main y los otros proyectos no se modificaron.
+
+### Preservación, limpieza y pendientes
+
+Tras la aceptación se eliminaron exclusivamente las dos cuentas QA registradas y las dos solicitudes ficticias de este ensayo. Los registros comerciales sintéticos quedan como evidencia en sus espacios aislados y los contadores diarios no se reducen. Se retiró el archivo privado de credenciales. La lectura final confirmó las **dos cuentas reales con atributos y estado intactos**, permiso original del operador, registro/consentimiento/expiración original sin cambios y **una solicitud activa**, la de revisión manual. El contacto autorizado conserva respuesta 200. Las siete alarmas propias estaban en **OK**; eso no acredita entrega de notificaciones.
+
+El prompt real se ensayó con Bedrock y cuatro filas ficticias; el CSV resultante pasó siete comprobaciones y el importador de la aplicación con precios exactos. La explicación del modelo aún contenía un error de interpretación textual, por lo que se conserva la revisión humana. No se enviaron hojas de clientes a una IA ni se desplegó conversión integrada. [Ensayo y alcance comercial pendiente](architecture/008-usabilidad-catalogos-y-propuestas.md).
+
+Evidencia local ignorada: `artifacts/usability-services-tests.log`, `usability-web-tests.log`, `usability-build.log`, `usability-ssr.log`, `usability-package-tests.log`, `usability-sam-build.log`, `usability-cfn-lint.log`, `usability-changeset.json`, `usability-mobile-changeset.json`, `usability-aws-verified.json`, `interest-smoke.json`, `usability-browser.json`, `catalog-ai-prompt-experiment.json` y `usability-final-state.json`. Ningún reporte público incluye contraseñas, códigos o tokens.
+
+Siguen pendientes la carga directa XLSX, conversión IA integrada y sus cupos/precios, evolución por índice temporal para históricos superiores al presupuesto, aceptación en dispositivos físicos y el piloto humano del protocolo. **Stripe y la promoción a testing/main continúan pendientes.**
+
+## Histórico de aceptación — 19/11/2026
+
 Verificado el 19 de noviembre de 2026. URL pública: **https://cotitrama-dev.lynxpardelle.com**. Testing y producción no se promovieron; los demás proyectos no recibieron cambios.
 
 ## Última entrega de runtime: incorporación y preparación del piloto
