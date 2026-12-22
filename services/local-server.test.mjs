@@ -1,6 +1,39 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 const module=await import('./local-server.mjs').catch(()=>({}));
+test('demo accepts the configured frontend port only for loopback origins',async(t)=>{
+  const server=await module.createDemoServer({frontendPort:4821});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const url=`http://127.0.0.1:${server.address().port}/api/v1/quotes/preview`;
+  const body=JSON.stringify({catalogId:'oficina',version:1,currency:'MXN',items:[{productId:'desk',quantity:1,optionIds:[]}]});
+  const preview=origin=>fetch(url,{method:'POST',headers:{origin,'content-type':'application/json'},body});
+  for(const origin of ['http://127.0.0.1:4821','http://localhost:4821','http://localhost:4200','http://127.0.0.1:4300','http://localhost:3001']) {
+    const response=await preview(origin);
+    assert.equal(response.status,200,origin);
+    assert.equal(response.headers.get('access-control-allow-origin'),origin);
+    assert.equal((await response.json()).totalMinor,'450000');
+  }
+  for(const origin of ['http://127.0.0.1:4822','http://localhost.example.invalid:4821','https://127.0.0.1:4821','null']) {
+    const response=await preview(origin);
+    assert.equal(response.status,403,origin);
+    assert.equal(response.headers.get('access-control-allow-origin'),null);
+  }
+});
+
+test('the custom demo origin is scoped to the instance and validated before startup',async(t)=>{
+  const server=await module.createDemoServer();
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const response=await fetch(`http://127.0.0.1:${server.address().port}/api/v1/quotes/preview`,{
+    method:'OPTIONS',headers:{origin:'http://127.0.0.1:4821','access-control-request-method':'POST'}
+  });
+  assert.equal(response.status,403);
+  for(const frontendPort of [0,65536,1.5,NaN,'4821']) {
+    await assert.rejects(module.createDemoServer({frontendPort}),/port/i);
+  }
+});
+
 test('local demo exposes only synthetic catalog and preserves emitted quote after republishing',async(t)=>{
   assert.equal(typeof module.createDemoServer,'function');
   const server=await module.createDemoServer();

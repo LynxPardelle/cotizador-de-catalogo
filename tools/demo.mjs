@@ -3,11 +3,11 @@ import { once } from 'node:events';
 import { createDemoServer } from '../services/local-server.mjs';
 import { handler } from '../web/dist/lambda/index.mjs';
 
-const backend = await createDemoServer();
+const port = Number(process.env.DEMO_PORT || 4200);
+const backend = await createDemoServer({ frontendPort: port });
 backend.listen(0, '127.0.0.1');
 await once(backend, 'listening');
 const backendPort = backend.address().port;
-const port = Number(process.env.DEMO_PORT || 4200);
 const origin = `http://127.0.0.1:${port}`;
 
 const server = createServer(async (req, res) => {

@@ -17,8 +17,12 @@ import { createMemoryApplicationsRepository } from './applications/memory.mjs';
 import { createPreparationHandler, isPreparationRoute } from './preparation/index.mjs';
 import { createMemoryPreparationRepository } from './preparation/memory.mjs';
 
-export async function createDemoServer() {
+export async function createDemoServer({frontendPort=4200}={}) {
   if(process.env.AWS_LAMBDA_FUNCTION_NAME) throw new Error('The synthetic demo server cannot run in AWS Lambda.');
+  if(!Number.isInteger(frontendPort) || frontendPort<1 || frontendPort>65535) throw new Error('Invalid local frontend port');
+  const allowedOrigins=new Set([4200,4300,3001,frontendPort].flatMap(port=>[
+    `http://localhost:${port}`,`http://127.0.0.1:${port}`,
+  ]));
   const repositories=createMemoryRepositories();
   await repositories.catalog.publish('demo',syntheticCatalog);
   const demoSubject='00000000-0000-4000-8000-000000000001';
@@ -46,7 +50,7 @@ export async function createDemoServer() {
     // The demo has no authentication and therefore serves loopback clients only.
     if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) {res.writeHead(403);res.end();return;}
     const origin=req.headers.origin;
-    if(origin && !/^http:\/\/(localhost|127\.0\.0\.1):(4200|4300|3001)$/.test(origin)) {res.writeHead(403);res.end();return;}
+    if(origin && !allowedOrigins.has(origin)) {res.writeHead(403);res.end();return;}
     if(origin) {res.setHeader('access-control-allow-origin',origin);res.setHeader('vary','Origin');}
     if(req.method==='OPTIONS') {
       res.writeHead(204,{'access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','access-control-allow-headers':'Content-Type,Idempotency-Key,Authorization,X-Organization-Id'});res.end();return;
